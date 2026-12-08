@@ -1,0 +1,46 @@
+# ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - main settings
+#
+# Permissions
+#   shop.use  shop.reload  shop.add  shop.remove  shop.addshop  shop.removeshop
+
+# Allow sub-commands for categories, e.g. "/shop end"
+command-shops: true
+
+# Price line added to the lore of shop items.
+price-lore: "&a%price%"
+lore-line: 1            # position of the price line in the lore (1 = first)
+
+# If true and the inventory is full, bought items drop on the ground.
+full-inv-item-on-ground: false
+
+# Buy cooldown in seconds (0 = off)
+cooldown: 0
+
+# Max amount selectable in the confirm menu
+max-amount: 64
+
+economy:
+  currency-format: "#,##0.##"
+  abbreviations:
+    enabled: true
+    formats: ['K', 'M', 'B', 'T']
+
+# Every inventory title. %page% = page number, %category% = category display name
+gui-titles:
+  main: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ'
+  default: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - %category% %page%'
+  end: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - ᴇɴᴅ %page%'
+  gear: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - ɢᴇᴀʀ %page%'
+  food: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - ꜰᴏᴏᴅ %page%'
+  nether: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - ɴᴇᴛʜᴇʀ %page%'
+  confirm: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - ʙᴜʏɪɴɢ'
+  shards: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - ꜱʜᴀʀᴅ ꜱʜᴏᴘ'
+  shards-confirm: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - ʙᴜʏɪɴɢ ꜱʜᴀʀᴅ'
+
+sounds:
+  click-sound: "ui.button.click"
+  decline-sound: "entity.villager.no"
+  buy-sound: "entity.experience_orb.pickup"
+  open-sound: ""
+  add-item-sound: "entity.experience_orb.pickup"
+  failed-sound: "entity.villager.no"

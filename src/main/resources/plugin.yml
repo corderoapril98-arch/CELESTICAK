@@ -1,0 +1,42 @@
+name: CelestialShop
+version: '1.0'
+main: com.celestial.shop.CelestialShop
+api-version: '1.21'
+description: ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ
+depend:
+  - Vault
+softdepend:
+  - PlayerPoints
+
+commands:
+  shop:
+    description: Open the ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ
+    aliases: [shops]
+    permission: shop.use
+  addhanditem:
+    description: Add the item in your hand to a shop (slot and page are automatic)
+    permission: shop.add
+    usage: /addhanditem <shop> <price>
+
+permissions:
+  shop.admin:
+    default: op
+    children:
+      shop.reload: true
+      shop.add: true
+      shop.remove: true
+      shop.addshop: true
+      shop.removeshop: true
+      shop.use: true
+  shop.use:
+    default: true
+  shop.reload:
+    default: op
+  shop.add:
+    default: op
+  shop.remove:
+    default: op
+  shop.addshop:
+    default: op
+  shop.removeshop:
+    default: op
