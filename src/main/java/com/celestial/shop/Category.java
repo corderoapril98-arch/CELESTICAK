@@ -117,6 +117,28 @@ public final class Category {
         return false;
     }
 
+    /** Moves an item to page/slot; swaps with whatever is there. */
+    public void move(String itemKey, int page, int slot) throws IOException {
+        ShopItem a = null;
+        ShopItem other = null;
+        for (ShopItem it : items) {
+            if (it.key().equals(itemKey)) a = it;
+        }
+        if (a == null) throw new IllegalStateException("item no longer exists");
+        for (ShopItem it : items) {
+            if (it != a && it.page() == page && it.slot() == slot) other = it;
+        }
+        if (other != null) {
+            cfg.set("items." + other.key() + ".page", a.page());
+            cfg.set("items." + other.key() + ".slot", a.slot());
+        }
+        cfg.set("items." + a.key() + ".page", page);
+        cfg.set("items." + a.key() + ".slot", slot);
+        if (page > pages()) cfg.set("pages", page);
+        cfg.save(file);
+        load();
+    }
+
     public File file() { return file; }
 
     public static Material material(String name, Material fallback) {

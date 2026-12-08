@@ -6,6 +6,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 
 public final class MenuListener implements Listener {
@@ -17,7 +18,13 @@ public final class MenuListener implements Listener {
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p)) return;
         if (e.getClickedInventory() == null || e.getClickedInventory() != top) return;
+        holder.clickType = e.getClick();
         holder.click(p, e.getSlot());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        Menus.clearSelection(e.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)

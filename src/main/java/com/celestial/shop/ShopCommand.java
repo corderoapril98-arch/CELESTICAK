@@ -48,6 +48,12 @@ public final class ShopCommand implements CommandExecutor, TabCompleter {
                 plugin.loadAll();
                 plugin.send(sender, "reload-success");
             }
+            case "edit" -> {
+                if (!(sender instanceof Player p)) { plugin.send(sender, "player-only"); return true; }
+                if (!p.hasPermission("shop.edit")) { plugin.send(p, "no-permission"); return true; }
+                Menus.clearSelection(p);
+                Menus.openMain(p, true);
+            }
             case "addhanditem" -> addHandItem(sender, rest);
             case "removeitem" -> removeItem(sender, rest);
             case "addshop" -> addShop(sender, rest);
@@ -284,6 +290,7 @@ public final class ShopCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 1) {
             if (sender.hasPermission("shop.reload")) out.add("reload");
+            if (sender.hasPermission("shop.edit")) out.add("edit");
             if (sender.hasPermission("shop.add")) out.add("addhanditem");
             if (sender.hasPermission("shop.remove")) out.add("removeitem");
             if (sender.hasPermission("shop.addshop")) out.add("addshop");

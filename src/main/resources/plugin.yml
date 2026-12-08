@@ -1,5 +1,5 @@
 name: CelestialShop
-version: '1.0'
+version: '1.1'
 main: com.celestial.shop.CelestialShop
 api-version: '1.21'
 description: ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ
@@ -23,6 +23,7 @@ permissions:
     default: op
     children:
       shop.reload: true
+      shop.edit: true
       shop.add: true
       shop.remove: true
       shop.addshop: true
@@ -31,6 +32,8 @@ permissions:
   shop.use:
     default: true
   shop.reload:
+    default: op
+  shop.edit:
     default: op
   shop.add:
     default: op

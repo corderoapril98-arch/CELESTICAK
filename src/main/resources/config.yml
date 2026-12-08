@@ -13,6 +13,9 @@ lore-line: 1            # position of the price line in the lore (1 = first)
 # If true and the inventory is full, bought items drop on the ground.
 full-inv-item-on-ground: false
 
+# Close the menu after a successful purchase? (false = stay open so you can buy again)
+close-on-purchase: false
+
 # Buy cooldown in seconds (0 = off)
 cooldown: 0
 
@@ -28,6 +31,7 @@ economy:
 # Every inventory title. %page% = page number, %category% = category display name
 gui-titles:
   main: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ'
+  edit-suffix: ' &c(ᴇᴅɪᴛ)'   # added to titles in /shop edit mode
   default: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - %category% %page%'
   end: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - ᴇɴᴅ %page%'
   gear: '&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - ɢᴇᴀʀ %page%'

@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -13,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,6 +28,8 @@ public final class Menus {
 
     public abstract static class ShopHolder implements InventoryHolder {
         protected Inventory inventory;
+        /** Set by the listener right before click(). */
+        public ClickType clickType = ClickType.LEFT;
 
         @Override
         public Inventory getInventory() { return inventory; }
@@ -88,22 +92,39 @@ public final class Menus {
         return Text.color(rep(pl().getConfig().getString("gui-titles." + key, fallback), ph));
     }
 
+    /* ------------------------------------------------------------ editor selection */
+
+    private record Selection(String category, String itemKey) {}
+
+    private static final Map<UUID, Selection> SELECTIONS = new HashMap<>();
+
+    public static void clearSelection(Player p) { SELECTIONS.remove(p.getUniqueId()); }
+
+    private static String editSuffix() {
+        return Text.color(pl().getConfig().getString("gui-titles.edit-suffix", " &c(ᴇᴅɪᴛ)"));
+    }
+
     /* ------------------------------------------------------------ opening */
 
-    public static void openMain(Player p) {
-        MainHolder h = new MainHolder();
+    public static void openMain(Player p) { openMain(p, false); }
+
+    public static void openMain(Player p, boolean edit) {
+        MainHolder h = new MainHolder(edit);
         p.openInventory(h.getInventory());
         pl().sound(p, "open-sound");
     }
 
-    public static void openCategory(Player p, Category c, int page) {
+    public static void openCategory(Player p, Category c, int page) { openCategory(p, c, page, false); }
+
+    public static void openCategory(Player p, Category c, int page, boolean edit) {
         String perm = c.permission();
-        if (perm != null && !perm.isEmpty() && !p.hasPermission(perm)) {
+        if (!edit && perm != null && !perm.isEmpty() && !p.hasPermission(perm)) {
             pl().send(p, "no-access", "permission", perm);
             pl().sound(p, "failed-sound");
             return;
         }
-        CategoryHolder h = new CategoryHolder(c, Math.max(1, Math.min(page, c.pages())));
+        int maxPage = edit ? c.pages() + 1 : c.pages();
+        CategoryHolder h = new CategoryHolder(c, Math.max(1, Math.min(page, maxPage)), edit, p.getUniqueId());
         p.openInventory(h.getInventory());
         pl().sound(p, "open-sound");
     }
@@ -123,11 +144,13 @@ public final class Menus {
 
     public static final class MainHolder extends ShopHolder {
         private final Map<Integer, String[]> actions = new HashMap<>();
+        private final boolean edit;
 
-        MainHolder() {
+        MainHolder(boolean edit) {
+            this.edit = edit;
             ConfigurationSection mm = pl().mainGui().getConfigurationSection("main-menu");
             int rows = rows(mm == null ? 3 : mm.getInt("rows", 3));
-            inventory = Bukkit.createInventory(this, rows * 9, title("main", "&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ", null));
+            inventory = Bukkit.createInventory(this, rows * 9, title("main", "&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ", null) + (edit ? editSuffix() : ""));
             if (mm == null) return;
             fill(inventory, mm.getConfigurationSection("fill"));
 
@@ -143,7 +166,7 @@ public final class Menus {
                 }
             }
 
-            if (pl().shardsEnabled()) {
+            if (!edit && pl().shardsEnabled()) {
                 ConfigurationSection sm = pl().shardsCfg().getConfigurationSection("main-menu");
                 if (sm != null) {
                     int slot = sm.getInt("slot", -1);
@@ -160,6 +183,12 @@ public final class Menus {
             String[] a = actions.get(slot);
             if (a == null) return;
             pl().sound(p, "click-sound");
+            if (edit) {
+                if (!clickType.isLeftClick()) return;
+                Category ec = pl().category(a[0]);
+                if (ec != null) openCategory(p, ec, 1, true);
+                return;
+            }
             String cmd = a[1] == null ? "" : a[1].trim();
             if (!cmd.isEmpty()) {
                 p.closeInventory();
@@ -185,24 +214,29 @@ public final class Menus {
     public static final class CategoryHolder extends ShopHolder {
         private final Category category;
         private final int page;
+        private final boolean edit;
         private final Map<Integer, ShopItem> shown = new HashMap<>();
         private final Map<Integer, String> nav = new HashMap<>();
 
-        CategoryHolder(Category c, int page) {
+        CategoryHolder(Category c, int page, boolean edit, UUID viewer) {
+            this.viewer = viewer;
             this.category = c;
             this.page = page;
+            this.edit = edit;
 
             Map<String, String> ph = new HashMap<>();
             ph.put("%page%", String.valueOf(page));
             ph.put("%category%", pl().categoryName(c.key()));
             String raw = pl().getConfig().contains("gui-titles." + c.key()) ? c.key() : "default";
             inventory = Bukkit.createInventory(this, c.rows() * 9,
-                    title(raw, "&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - %category% %page%", ph));
+                    title(raw, "&8ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ - %category% %page%", ph) + (edit ? editSuffix() : ""));
 
             int size = inventory.getSize();
             for (ShopItem it : c.items()) {
                 if (it.page() != page || it.slot() < 0 || it.slot() >= size) continue;
-                inventory.setItem(it.slot(), pl().display(it));
+                ItemStack shownStack = pl().display(it);
+                if (edit) shownStack = editLore(shownStack, it);
+                inventory.setItem(it.slot(), shownStack);
                 shown.put(it.slot(), it);
             }
 
@@ -219,10 +253,65 @@ public final class Menus {
                 inventory.setItem(backSlot, iconOrDefault(cfg.getConfigurationSection("back-button"), Material.RED_STAINED_GLASS_PANE, "&#FF0000ʙᴀᴄᴋ"));
                 nav.put(backSlot, "back");
             }
-            if (page < c.pages() && nextSlot >= 0 && nextSlot < size) {
+            int maxPage = edit ? c.pages() + 1 : c.pages();
+            if (page < maxPage && nextSlot >= 0 && nextSlot < size) {
                 inventory.setItem(nextSlot, iconOrDefault(cfg.getConfigurationSection("icons.next-page"), Material.ARROW, "&#00fc88ɴᴇxᴛ"));
                 nav.put(nextSlot, "next");
             }
+        }
+
+        private ItemStack editLore(ItemStack stack, ShopItem it) {
+            Selection sel = SELECTIONS.get(currentViewer());
+            boolean selected = sel != null && sel.category().equals(category.key()) && sel.itemKey().equals(it.key());
+            ItemMeta meta = stack.getItemMeta();
+            if (meta != null) {
+                List<String> lore = meta.hasLore() && meta.getLore() != null ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
+                lore.add("");
+                lore.add(Text.color(selected ? "&a▶ Selected &7- click a slot to move it" : "&eLeft click &7to pick up & move"));
+                meta.setLore(lore);
+                if (selected) meta.setEnchantmentGlintOverride(true);
+                stack.setItemMeta(meta);
+            }
+            return stack;
+        }
+
+        private final UUID viewer;
+
+        private UUID currentViewer() { return viewer; }
+
+        private void handleEdit(Player p, int slot, ShopItem clicked) {
+            if (!clickType.isLeftClick()) return;
+            Selection sel = SELECTIONS.get(p.getUniqueId());
+            boolean hasSel = sel != null && sel.category().equals(category.key());
+
+            if (!hasSel) {
+                if (clicked == null) return;
+                SELECTIONS.put(p.getUniqueId(), new Selection(category.key(), clicked.key()));
+                pl().sound(p, "click-sound");
+                pl().send(p, "edit-selected");
+                openCategory(p, category, page, true);
+                return;
+            }
+
+            if (clicked != null && clicked.key().equals(sel.itemKey())) {
+                SELECTIONS.remove(p.getUniqueId());
+                pl().sound(p, "click-sound");
+                pl().send(p, "edit-cancelled");
+                openCategory(p, category, page, true);
+                return;
+            }
+
+            try {
+                category.move(sel.itemKey(), page, slot);
+                SELECTIONS.remove(p.getUniqueId());
+                pl().sound(p, "add-item-sound");
+                pl().send(p, "edit-moved", "page", String.valueOf(page), "slot", String.valueOf(slot));
+            } catch (Exception ex) {
+                SELECTIONS.remove(p.getUniqueId());
+                pl().sound(p, "failed-sound");
+                pl().send(p, "edit-failed", "error", String.valueOf(ex.getMessage()));
+            }
+            openCategory(p, category, page, true);
         }
 
         @Override
@@ -231,20 +320,26 @@ public final class Menus {
             if (n != null) {
                 pl().sound(p, "click-sound");
                 switch (n) {
-                    case "back" -> openMain(p);
-                    case "prev" -> openCategory(p, category, page - 1);
-                    case "next" -> openCategory(p, category, page + 1);
+                    case "back" -> openMain(p, edit);
+                    case "prev" -> openCategory(p, category, page - 1, edit);
+                    case "next" -> openCategory(p, category, page + 1, edit);
                     default -> { }
                 }
                 return;
             }
             ShopItem it = shown.get(slot);
+            if (edit) {
+                handleEdit(p, slot, it);
+                return;
+            }
             if (it == null) return;
             pl().sound(p, "click-sound");
             ConfirmHolder ch = new ConfirmHolder(category, it);
             p.openInventory(ch.getInventory());
         }
     }
+
+    /* editor helpers live in CategoryHolder via these statics */
 
     /* ------------------------------------------------------------ confirm (money) */
 
@@ -327,7 +422,7 @@ public final class Menus {
                 return;
             }
             if (a.equals("confirm")) {
-                if (pl().purchase(p, item, qty)) p.closeInventory();
+                if (pl().purchase(p, item, qty) && pl().getConfig().getBoolean("close-on-purchase", false)) p.closeInventory();
                 return;
             }
             String[] parts = a.split(":");
@@ -438,7 +533,7 @@ public final class Menus {
                 openShards(p);
                 return;
             }
-            if (pl().purchaseShard(p, item)) p.closeInventory();
+            if (pl().purchaseShard(p, item) && pl().getConfig().getBoolean("close-on-purchase", false)) p.closeInventory();
         }
     }
 }
