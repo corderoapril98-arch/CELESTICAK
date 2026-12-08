@@ -275,6 +275,61 @@ public final class CelestialShop extends JavaPlugin {
         return true;
     }
 
+    /**
+     * Bulk buy: fills up to {@code stacks} EMPTY inventory slots (hotbar first) with one stack each.
+     * Each stack holds the shown amount (clamped to the item's max stack size).
+     */
+    public boolean purchaseBulk(Player p, ShopItem item, int qty, int stacks) {
+        if (onCooldown(p)) {
+            send(p, "cooldown");
+            sound(p, "failed-sound");
+            return false;
+        }
+        ItemStack tpl = item.stack();
+        int perStack = Math.max(1, Math.min(tpl.getAmount() * qty, tpl.getMaxStackSize()));
+        double unitCost = item.price() * perStack / (double) tpl.getAmount();
+
+        // empty storage slots: 0-8 hotbar, then 9-35
+        List<Integer> free = new ArrayList<>();
+        ItemStack[] contents = p.getInventory().getStorageContents();
+        for (int i = 0; i < contents.length && free.size() < stacks; i++) {
+            if (contents[i] == null || contents[i].getType().isAir()) free.add(i);
+        }
+        if (free.isEmpty()) {
+            send(p, "inventory-full");
+            sound(p, "failed-sound");
+            return false;
+        }
+
+        int n = free.size();
+        if (unitCost > 0) {
+            int affordable = (int) Math.floor(economy.getBalance(p) / unitCost);
+            n = Math.min(n, affordable);
+        }
+        if (n <= 0) {
+            send(p, "not-enough-money");
+            sound(p, "failed-sound");
+            return false;
+        }
+
+        double cost = unitCost * n;
+        EconomyResponse r = economy.withdrawPlayer(p, cost);
+        if (!r.transactionSuccess()) {
+            send(p, "transaction-failed");
+            sound(p, "failed-sound");
+            return false;
+        }
+        for (int k = 0; k < n; k++) {
+            ItemStack s = tpl.clone();
+            s.setAmount(perStack);
+            p.getInventory().setItem(free.get(k), s);
+        }
+        cooldowns.put(p.getUniqueId(), System.currentTimeMillis());
+        sound(p, "buy-sound");
+        notifyPurchase(p, "purchase-success", itemName(tpl) + " x" + (perStack * n), formatPrice(cost));
+        return true;
+    }
+
     public boolean purchaseShard(Player p, ShardItem item) {
         if (!ShardBridge.available()) {
             send(p, "shards-unavailable");

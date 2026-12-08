@@ -351,6 +351,7 @@ public final class Menus {
         private final ConfigurationSection menu;
         private final Map<Integer, String> acts = new HashMap<>();
         private int qty = 1;
+        private boolean bulk = false;
 
         ConfirmHolder(Category c, ShopItem item) {
             this.category = c;
@@ -410,6 +411,40 @@ public final class Menus {
                     }
                 }
             }
+            placeBulkToggle();
+        }
+
+        private void placeBulkToggle() {
+            org.bukkit.configuration.file.FileConfiguration cfg = pl().getConfig();
+            if (!cfg.getBoolean("bulk-buy.enabled", true)) return;
+            int slot = cfg.getInt("bulk-buy.slot", 4);
+            if (slot < 0 || slot >= inventory.getSize()) return;
+            int stacks = Math.max(1, cfg.getInt("bulk-buy.stacks", 9));
+
+            Material m = Category.material(cfg.getString("bulk-buy.material", "BUNDLE"), Material.CHEST);
+            ItemStack it = new ItemStack(m);
+            ItemMeta meta = it.getItemMeta();
+            if (meta != null) {
+                String name;
+                List<String> lore;
+                if (bulk) {
+                    name = cfg.getString("bulk-buy.name-on", "&aBulk Buy &7(ON)");
+                    lore = cfg.getStringList("bulk-buy.lore-on");
+                    if (lore.isEmpty()) lore = List.of("&7Confirm will buy &a{stacks} &7stacks", "&7of the amount shown.", "", "&aActive - click to turn off");
+                } else {
+                    name = cfg.getString("bulk-buy.name-off", "&cBulk Buy");
+                    lore = cfg.getStringList("bulk-buy.lore-off");
+                    if (lore.isEmpty()) lore = List.of("&7Confirm will buy &a1x &7the amount", "&7shown, per stack.", "", "&eClick to enable bulk mode");
+                }
+                meta.setDisplayName(Text.color(name));
+                List<String> out = new ArrayList<>();
+                for (String l : lore) out.add(Text.color(l.replace("{stacks}", String.valueOf(stacks))));
+                meta.setLore(out);
+                if (bulk) meta.setEnchantmentGlintOverride(true);
+                it.setItemMeta(meta);
+            }
+            inventory.setItem(slot, it);
+            acts.put(slot, "bulk");
         }
 
         @Override
@@ -421,8 +456,20 @@ public final class Menus {
                 openCategory(p, category, item.page());
                 return;
             }
+            if (a.equals("bulk")) {
+                bulk = !bulk;
+                pl().sound(p, "click-sound");
+                render();
+                return;
+            }
             if (a.equals("confirm")) {
-                if (pl().purchase(p, item, qty) && pl().getConfig().getBoolean("close-on-purchase", false)) p.closeInventory();
+                boolean ok;
+                if (bulk) {
+                    ok = pl().purchaseBulk(p, item, qty, Math.max(1, pl().getConfig().getInt("bulk-buy.stacks", 9)));
+                } else {
+                    ok = pl().purchase(p, item, qty);
+                }
+                if (ok && pl().getConfig().getBoolean("close-on-purchase", false)) p.closeInventory();
                 return;
             }
             String[] parts = a.split(":");
