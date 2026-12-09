@@ -15,6 +15,7 @@ messages:
   shards-unavailable: '&cThe shard shop is not available!'
 
   edit-selected: '&aItem picked up! &fNow click the slot you want to move it to. &7(Click the item again to cancel)'
+  edit-removed: '&cItem removed from &f{shop} &7(page {page}, slot {slot})'
   edit-cancelled: '&eMove cancelled.'
   edit-moved: '&aItem moved to &fpage {page}, slot {slot}&a!'
   edit-failed: '&fFailed to move item: &c{error}'

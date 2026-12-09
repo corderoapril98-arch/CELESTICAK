@@ -5,7 +5,7 @@ shards-enabled: true
 command: shards            # /shop shards
 
 main-menu:
-  slot: 15
+  slot: 26
   material: AMETHYST_SHARD
   displayname: '&#A303F9ꜱʜᴀʀᴅ ꜱʜᴏᴘ'
   lore:

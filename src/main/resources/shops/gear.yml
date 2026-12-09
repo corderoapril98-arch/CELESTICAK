@@ -1,7 +1,7 @@
 rows: 3
 pages: 1
 # permission: shop.category.gear     # optional: restrict this category
-auto-slots: "9-17"                 # slots used by /addhanditem (first free slot / page is picked automatically)
+auto-slots: "1-7,9-17,20-25"                 # slots used by /addhanditem (first free slot / page is picked automatically)
 
 back-button:
   displayname: '&#FF0000ʙᴀᴄᴋ'

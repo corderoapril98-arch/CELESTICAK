@@ -1,6 +1,6 @@
-name: CelestialShop
-version: '1.2'
-main: com.celestial.shop.CelestialShop
+name: rShop
+version: '1.6'
+main: com.rshop.RShop
 api-version: '1.21'
 description: ᴄᴇʟᴇѕᴛɪᴄ ѕʜᴏᴘ
 depend:
